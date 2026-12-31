@@ -1,0 +1,23 @@
+# Segredos e ambiente
+.env
+.env.local
+.env.*.local
+
+# Backend Java / Maven
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Frontend Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# IDEs e OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
