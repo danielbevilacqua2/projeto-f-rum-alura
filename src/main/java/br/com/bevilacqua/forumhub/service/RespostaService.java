@@ -6,6 +6,7 @@ import br.com.bevilacqua.forumhub.domain.resposta.Resposta;
 import br.com.bevilacqua.forumhub.domain.resposta.RespostaResponse;
 import br.com.bevilacqua.forumhub.domain.topico.Topico;
 import br.com.bevilacqua.forumhub.domain.usuario.Usuario;
+import br.com.bevilacqua.forumhub.infra.exception.ConflictException;
 import br.com.bevilacqua.forumhub.infra.exception.ForbiddenActionException;
 import br.com.bevilacqua.forumhub.infra.exception.ResourceNotFoundException;
 import br.com.bevilacqua.forumhub.repository.RespostaRepository;
@@ -37,6 +38,10 @@ public class RespostaService {
     public RespostaResponse criar(Long topicoId, CriarRespostaRequest request, Usuario autorAutenticado) {
         Topico topico = topicoRepository.findByIdWithAutor(topicoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tópico não encontrado."));
+
+        if (topico.estaFechado()) {
+            throw new ConflictException("Não é possível responder a um tópico fechado.");
+        }
 
         Usuario autor = usuarioRepository.findById(autorAutenticado.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Autor não encontrado."));
@@ -86,6 +91,7 @@ public class RespostaService {
             throw new ForbiddenActionException("Apenas o autor do tópico pode marcar uma resposta como solução.");
         }
 
+        respostaRepository.desmarcarOutrasSolucoesDoTopico(topico.getId(), resposta.getId());
         resposta.marcarComoSolucao();
         topico.marcarComoRespondido();
         topicoRepository.save(topico);

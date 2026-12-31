@@ -7,7 +7,7 @@ CREATE TABLE topicos (
     data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     autor_id BIGINT NOT NULL,
     PRIMARY KEY (id),
-    CONSTRAINT fk_topicos_autor FOREIGN KEY (autor_id) REFERENCES usuarios (id) ON DELETE CASCADE
+    CONSTRAINT fk_topicos_autor FOREIGN KEY (autor_id) REFERENCES usuarios (id)
 );
 
 CREATE INDEX idx_topicos_curso ON topicos (curso);

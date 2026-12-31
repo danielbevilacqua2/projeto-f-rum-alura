@@ -34,6 +34,9 @@ public class Usuario implements UserDetails {
     @Column(nullable = false, length = 255)
     private String senha;
 
+    @Column(nullable = false)
+    private boolean ativo = true;
+
     @Column(name = "data_criacao", nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
 
@@ -44,6 +47,7 @@ public class Usuario implements UserDetails {
         this.nome = nome.trim();
         this.email = normalizarEmail(email);
         this.senha = senhaHash;
+        this.ativo = true;
         this.dataCriacao = LocalDateTime.now();
     }
 
@@ -87,6 +91,19 @@ public class Usuario implements UserDetails {
 
     public LocalDateTime getDataCriacao() {
         return dataCriacao;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void desativar() {
+        this.ativo = false;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return ativo;
     }
 
     @Override

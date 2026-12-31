@@ -43,7 +43,7 @@ public class SecurityFilter extends OncePerRequestFilter {
             try {
                 String subject = tokenService.extrairSubject(token);
                 if (subject != null && !subject.isBlank()) {
-                    Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(Usuario.normalizarEmail(subject));
+                    Optional<Usuario> usuarioOpt = usuarioRepository.findByEmailAndAtivoTrue(Usuario.normalizarEmail(subject));
                     if (usuarioOpt.isPresent()) {
                         Usuario usuario = usuarioOpt.get();
                         var authentication = new UsernamePasswordAuthenticationToken(

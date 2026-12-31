@@ -50,7 +50,8 @@ public class UsuarioService {
     @Transactional
     public void excluirConta(Usuario usuarioAutenticado) {
         Usuario usuario = buscarPorId(usuarioAutenticado.getId());
-        usuarioRepository.delete(usuario);
+        usuario.desativar();
+        usuarioRepository.save(usuario);
     }
 
     private Usuario buscarPorId(Long id) {

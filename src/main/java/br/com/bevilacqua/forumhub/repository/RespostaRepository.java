@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,6 +23,19 @@ public interface RespostaRepository extends JpaRepository<Resposta, Long> {
     Optional<Resposta> findByIdWithAutorAndTopico(@Param("id") Long id);
 
     long countByTopicoId(Long topicoId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Resposta r
+            SET r.solucao = false
+            WHERE r.topico.id = :topicoId
+              AND r.solucao = true
+              AND r.id <> :respostaId
+            """)
+    int desmarcarOutrasSolucoesDoTopico(
+            @Param("topicoId") Long topicoId,
+            @Param("respostaId") Long respostaId
+    );
 
     @Query("""
             SELECT r.topico.id AS topicoId, COUNT(r.id) AS total

@@ -94,6 +94,10 @@ public class Topico {
         this.status = StatusTopico.RESPONDIDO;
     }
 
+    public boolean estaFechado() {
+        return this.status == StatusTopico.FECHADO;
+    }
+
     public boolean pertenceA(Usuario usuario) {
         return usuario != null && this.autor != null && Objects.equals(this.autor.getId(), usuario.getId());
     }

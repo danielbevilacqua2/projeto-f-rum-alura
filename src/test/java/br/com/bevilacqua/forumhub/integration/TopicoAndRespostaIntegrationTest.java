@@ -203,7 +203,7 @@ class TopicoAndRespostaIntegrationTest {
                         .header("Authorization", "Bearer " + tokenOutroUsuario))
                 .andExpect(status().isForbidden());
 
-        // Alice (autora do tópico) marca como solução -> solucao=true e tópico vira RESPONDIDO
+        // Alice (autora do tópico) marca resposta 1 como solução -> solucao=true e tópico vira RESPONDIDO
         mockMvc.perform(patch("/respostas/{id}/solucao", respostaId)
                         .header("Authorization", "Bearer " + tokenAutor))
                 .andExpect(status().isOk())
@@ -213,6 +213,49 @@ class TopicoAndRespostaIntegrationTest {
                         .header("Authorization", "Bearer " + tokenAutor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESPONDIDO"));
+
+        // Segunda resposta marcada como solução deve desmarcar automaticamente a primeira (apenas 1 solução por tópico)
+        MvcResult createResp2 = mockMvc.perform(post("/topicos/{topicoId}/respostas", topicoId)
+                        .header("Authorization", "Bearer " + tokenOutroUsuario)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "mensagem": "Segunda resposta ainda mais completa." }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long respostaId2 = objectMapper.readTree(createResp2.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/respostas/{id}/solucao", respostaId2)
+                        .header("Authorization", "Bearer " + tokenAutor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solucao").value(true));
+
+        mockMvc.perform(get("/topicos/{topicoId}/respostas", topicoId)
+                        .header("Authorization", "Bearer " + tokenAutor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(respostaId))
+                .andExpect(jsonPath("$.content[0].solucao").value(false))
+                .andExpect(jsonPath("$.content[1].id").value(respostaId2))
+                .andExpect(jsonPath("$.content[1].solucao").value(true));
+
+        // Fechar o tópico deve bloquear novas respostas com 409 Conflict
+        mockMvc.perform(put("/topicos/{id}", topicoId)
+                        .header("Authorization", "Bearer " + tokenAutor)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "status": "FECHADO" }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FECHADO"));
+
+        mockMvc.perform(post("/topicos/{topicoId}/respostas", topicoId)
+                        .header("Authorization", "Bearer " + tokenOutroUsuario)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "mensagem": "Tentando responder tópico fechado" }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
 
         // Alice não pode excluir resposta do Bruno; Bruno pode excluir
         mockMvc.perform(delete("/respostas/{id}", respostaId)

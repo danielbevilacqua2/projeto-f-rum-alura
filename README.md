@@ -13,9 +13,9 @@ API REST de fórum de dúvidas desenvolvida em **Java 21+** (compatível com Jav
   - Bloqueio de duplicidade (`titulo` + `mensagem` -> `409 Conflict`) e controle de autoria (`403 Forbidden`).
 - **Respostas (`RF-003`, `RI-003`, `RI-005`):**
   - `POST /topicos/{topicoId}/respostas`, `GET /topicos/{topicoId}/respostas`, `PUT /respostas/{id}`, `DELETE /respostas/{id}`, `PATCH /respostas/{id}/solucao`.
-  - Apenas o autor do tópico pode marcar uma resposta como solução (`solucao = true` e tópico atualizado para `RESPONDIDO`).
+  - Apenas o autor do tópico pode marcar uma resposta como solução (solução única por tópico, desmarcando a anterior automaticamente e alterando o tópico para `RESPONDIDO`). Tópicos `FECHADO` bloqueiam novas respostas (`409 Conflict`).
 - **Perfil do Usuário (`RF-004`):**
-  - `GET /usuarios/me`, `PUT /usuarios/me` (atualização de nome/senha com BCrypt), `DELETE /usuarios/me`.
+  - `GET /usuarios/me`, `PUT /usuarios/me` (atualização de nome/senha com BCrypt), `DELETE /usuarios/me` (*soft delete* com `ativo = false`, preservando histórico e invalidando login/JWT com `401`).
 - **Erros Padronizados & Documentação (`RF-005`):**
   - `@RestControllerAdvice` com `ProblemDetail` (`400`, `401`, `403`, `404`, `409`, `500`).
   - Swagger UI em `/swagger-ui.html` com botão **Authorize (Bearer JWT)**.

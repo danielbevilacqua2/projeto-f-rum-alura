@@ -187,8 +187,12 @@ class AuthAndSecurityIntegrationTest {
     @Test
     @DisplayName("RI-002: Tokens ausentes, malformados, expirados ou de usuário excluído devem retornar 401 (nunca 500)")
     void deveRetornar401ParaTodosOsCenariosDeTokenInvalido() throws Exception {
-        // 1. Sem token
+        // 1. Sem token em /usuarios/me e em GET /topicos
         mockMvc.perform(get("/usuarios/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(get("/topicos"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
@@ -210,16 +214,43 @@ class AuthAndSecurityIntegrationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
-        // 4. Token válido de usuário que foi excluído do banco
+        // 4. Soft delete (RF-004): desativa usuário preservando histórico, invalida JWT e bloqueia login com 401
         String token = registrarEObterToken("Temporário", "temp@exemplo.com", "SenhaSegura123");
+
+        mockMvc.perform(post("/topicos")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "titulo": "Tópico histórico",
+                                  "mensagem": "Deve permanecer após soft delete",
+                                  "curso": "Java"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
         mockMvc.perform(delete("/usuarios/me")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
 
+        Usuario desativado = usuarioRepository.findByEmail("temp@exemplo.com").orElseThrow();
+        assertThat(desativado.isAtivo()).isFalse();
+        assertThat(topicoRepository.count()).isEqualTo(1);
+
+        // Token anterior deve retornar 401
         mockMvc.perform(get("/usuarios/me")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
+
+        // Login do usuário desativado também deve retornar 401 genérico
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "email": "temp@exemplo.com", "senha": "SenhaSegura123" }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Credenciais inválidas."));
     }
 
     @Test
